@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GTA: New Zealand Edition — Browser Build</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#101820;color:#fff;font-family:Arial,sans-serif}
+#game{position:fixed;inset:0}
+#hud{position:fixed;inset:0;pointer-events:none;text-shadow:0 2px 5px #000}
+.panel{background:rgba(7,14,20,.78);border:1px solid rgba(255,255,255,.18);border-radius:9px;padding:11px 14px}
+#brand{position:absolute;left:18px;top:16px;font-weight:900;letter-spacing:1px;font-size:18px}
+#mission{position:absolute;left:18px;top:62px;max-width:290px;line-height:1.45}
+#stats{position:absolute;right:18px;top:16px;text-align:right;line-height:1.55}
+#help{position:absolute;left:18px;bottom:18px;max-width:390px;font-size:12px;line-height:1.6}
+#toast{position:absolute;left:50%;top:18%;transform:translateX(-50%);font-weight:bold;font-size:19px;opacity:0;transition:opacity .25s}
+#cross{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:18px;opacity:.55}
+#start{position:fixed;inset:0;background:linear-gradient(120deg,rgba(5,13,20,.95),rgba(14,34,45,.86));display:grid;place-items:center;z-index:5}
+#start .card{width:min(560px,90vw);padding:28px;background:rgba(5,12,18,.9);border:1px solid #527080;border-radius:16px;box-shadow:0 20px 70px #000}
+h1{margin:0 0 8px;font-size:clamp(27px,5vw,42px)}p{color:#c6d4dc;line-height:1.5}
+button{background:#e4b84c;border:0;border-radius:8px;padding:13px 20px;font-weight:800;font-size:15px;cursor:pointer}
+#touch{position:fixed;right:18px;bottom:18px;display:none;gap:8px;pointer-events:auto}
+#touch button{padding:14px;background:#172b37;color:white;border:1px solid #607784}
+@media(max-width:700px){#touch{display:flex}#help{max-width:230px;font-size:10px}#stats{font-size:12px}}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div id="hud">
+ <div id="brand">GTA: NEW ZEALAND <span style="color:#e4b84c">EDITION</span></div>
+ <div id="mission" class="panel"><b>MISSION 01 — BACK IN TOWN</b><br>Find Tane at the waterfront. Follow the gold marker.</div>
+ <div id="stats" class="panel">RILEY KANE<br><span id="mode">ON FOOT</span><br>Cash: $2,450<br>Wanted: <span id="wanted">☆☆☆☆☆</span></div>
+ <div id="help" class="panel">WASD — move · Mouse — look · Shift — run · E — enter/exit car · Space — handbrake<br>Reach the gold marker to progress the story.</div>
+ <div id="cross">+</div><div id="toast"></div>
+</div>
+<div id="touch"><button id="up">▲</button><button id="left">◀</button><button id="down">▼</button><button id="right">▶</button><button id="enter">E</button></div>
+<div id="start"><div class="card">
+ <div style="color:#e4b84c;font-weight:bold;letter-spacing:3px">AN ORIGINAL FAN-MADE CONCEPT</div>
+ <h1>GTA: New Zealand Edition</h1>
+ <p>A small playable browser-game chapter set in a fictionalised Auckland waterfront. Explore, find Tane, borrow a car and complete the opening mission.</p>
+ <p><b>Controls:</b> WASD, mouse, Shift, E. Click Play, then click the game to capture your mouse.</p>
+ <button id="play">PLAY GAME</button>
+ <p style="font-size:11px">This is an original prototype, not an official Rockstar game or a replica of GTA 6.</p>
+</div></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+const mount=document.getElementById('game');
+const scene=new THREE.Scene(); scene.background=new THREE.Color(0x9bb7c4); scene.fog=new THREE.Fog(0x9bb7c4,85,260);
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,600);
+const renderer=new THREE.WebGLRenderer({antialias:true}); renderer.setSize(innerWidth,innerHeight); renderer.setPixelRatio(Math.min(devicePixelRatio,2)); renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap; mount.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xdceeff,0x45505a,2.0));
+const sun=new THREE.DirectionalLight(0xffedcf,2.3); sun.position.set(-60,90,40); sun.castShadow=true; sun.shadow.mapSize.set(2048,2048); scene.add(sun);
+const mat=(c,r=.85)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
+const asphalt=mat(0x303941), concrete=mat(0x9a9b91), grass=mat(0x496b4b), water=mat(0x276b83,.3), white=mat(0xe7e4d7), yellow=mat(0xe4b84c), glass=mat(0x4e7484,.25), dark=mat(0x17222a);
+function box(w,h,d,m,x,y,z){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);return o}
+function plane(w,d,m,x,y,z){const o=new THREE.Mesh(new THREE.PlaneGeometry(w,d),m);o.rotation.x=-Math.PI/2;o.position.set(x,y,z);o.receiveShadow=true;scene.add(o);return o}
+plane(500,500,grass,0,-.12,0);
+plane(500,68,water,0,-.1,-170);
+plane(300,300,asphalt,0,0,0);
+// waterfront promenade
+plane(300,22,concrete,0,.02,-125);
+for(let x=-145;x<150;x+=12) box(.25,1.1,.25,white,x,.55,-137);
+// road grid and lane lines
+for(let z=-90;z<110;z+=52){plane(300,17,asphalt,0,.015,z);for(let x=-145;x<145;x+=12)box(5,.025,.18,yellow,x,.04,z)}
+for(let x=-130;x<=130;x+=65){plane(13,270,asphalt,x,.02,0);for(let z=-130;z<130;z+=12)box(.18,.025,5,white,x,.05,z)}
+// skyline / buildings
+const buildingColors=[0x7e929b,0xb1aaa0,0x536875,0xc0b8a7,0x657c83];
+for(let i=0;i<58;i++){let x=(Math.random()-.5)*260,z=(Math.random()-.5)*235;if(Math.abs(z+125)<24||Math.abs(x%65)<9||Math.abs(z%52)<10)continue;
+ let w=10+Math.random()*13,d=10+Math.random()*13,h=12+Math.random()*65;
+ let b=box(w,h,d,mat(buildingColors[i%buildingColors.length],.65),x,h/2,z);
+ for(let yy=4;yy<h-3;yy+=5){for(let xx=-w/2+2;xx<w/2-1;xx+=3){box(.18,1.5,.06,glass,x+xx,yy,z+d/2+.04)}}
+}
+// a few recognisable stylised waterfront towers
+for(let i=0;i<5;i++){let h=65+i*9;box(15,h,15,mat(0x879da8),-72+i*20,h/2,-75);}
+// trees
+const trunk=mat(0x554333), leaves=mat(0x2e5940);
+for(let i=0;i<45;i++){let x=(Math.random()-.5)*250,z=(Math.random()-.5)*230;if(Math.abs(z+125)<20)continue;box(.8,4,.8,trunk,x,2,z);let crown=new THREE.Mesh(new THREE.SphereGeometry(3.4,8,7),leaves);crown.position.set(x,5,z);crown.castShadow=true;scene.add(crown)}
+// player
+const player=new THREE.Group();scene.add(player);
+const body=new THREE.Mesh(new THREE.CapsuleGeometry(.62,1.0,4,8),mat(0x202a32));body.position.y=1.35;body.castShadow=true;player.add(body);
+const head=new THREE.Mesh(new THREE.SphereGeometry(.38,12,10),mat(0xb98768));head.position.y=2.45;player.add(head);
+const hair=new THREE.Mesh(new THREE.SphereGeometry(.4,12,8),mat(0x171717));hair.scale.y=.55;hair.position.set(0,2.68,0);player.add(hair);
+player.position.set(0,0,55);
+// vehicle
+const car=new THREE.Group();scene.add(car);
+const carBody=new THREE.Mesh(new THREE.BoxGeometry(4.4,1.25,8),mat(0x9d3030,.45));carBody.position.y=1;carBody.castShadow=true;car.add(carBody);
+const cabin=new THREE.Mesh(new THREE.BoxGeometry(3.35,1.2,3.7),glass);cabin.position.set(0,2,-.35);car.add(cabin);
+for(const x of [-2.1,2.1])for(const z of [-2.6,2.6]){const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.72,.72,.38,12),dark);wheel.rotation.z=Math.PI/2;wheel.position.set(x,.65,z);car.add(wheel)}
+car.position.set(10,0,32);car.rotation.y=Math.PI;
+let inCar=false, speed=0, yaw=0, keys={}, mouseX=0, mouseY=0, pointer=false, mission=0, wanted=0;
+const marker=new THREE.Group();scene.add(marker);
+const ring=new THREE.Mesh(new THREE.TorusGeometry(3,.35,8,32),yellow);ring.rotation.x=Math.PI/2;ring.position.y=.25;marker.add(ring);
+const beam=new THREE.Mesh(new THREE.CylinderGeometry(.12,.8,7,12,1,true),new THREE.MeshBasicMaterial({color:0xffcf55,transparent:true,opacity:.25}));beam.position.y=3.5;marker.add(beam);
+const targets=[new THREE.Vector3(-20,0,-118),new THREE.Vector3(10,0,32),new THREE.Vector3(95,0,55),new THREE.Vector3(-80,0,5)];
+marker.position.copy(targets[0]);
+const toast=document.getElementById('toast');let toastTimer;
+function say(t){toast.textContent=t;toast.style.opacity=1;clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.style.opacity=0,2600)}
+function updateMission(){const texts=[
+["MISSION 01 — BACK IN TOWN","Find Tane at the waterfront."],
+["MISSION 02 — KEYS TO THE CITY","Get into the red car."],
+["MISSION 03 — A QUICK RUN","Drive to the lookout in the eastern district."],
+["MISSION 04 — OLD CONNECTIONS","Meet Maia near the city streets."],
+["CHAPTER COMPLETE","You finished the opening chapter. Explore the district!"]
+];document.getElementById('mission').innerHTML='<b>'+texts[mission][0]+'</b><br>'+texts[mission][1];marker.visible=mission<4;if(mission<4)marker.position.copy(targets[mission]);}
+updateMission();
+function enterCar(){if(!inCar&&player.position.distanceTo(car.position)<9){inCar=true;player.visible=false;say("Vehicle acquired.");document.getElementById('mode').textContent="DRIVING"}else if(inCar){inCar=false;player.visible=true;player.position.copy(car.position).add(new THREE.Vector3(4,0,0));say("Back on foot.");document.getElementById('mode').textContent="ON FOOT"}}
+addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyE')enterCar()});addEventListener('keyup',e=>keys[e.code]=false);
+renderer.domElement.addEventListener('click',()=>{if(!document.pointerLockElement)renderer.domElement.requestPointerLock?.()});
+document.addEventListener('pointerlockchange',()=>pointer=!!document.pointerLockElement);
+document.addEventListener('mousemove',e=>{if(pointer){yaw-=e.movementX*.0025;mouseY=Math.max(-.45,Math.min(.65,mouseY+e.movementY*.0018))}});
+document.getElementById('play').onclick=()=>{document.getElementById('start').style.display='none';renderer.domElement.requestPointerLock?.()};
+const touchKeys={up:'KeyW',down:'KeyS',left:'KeyA',right:'KeyD'};
+for(const [id,k] of Object.entries(touchKeys)){const b=document.getElementById(id);b.addEventListener('touchstart',e=>{e.preventDefault();keys[k]=true});b.addEventListener('touchend',()=>keys[k]=false)}
+document.getElementById('enter').onclick=enterCar;
+let last=performance.now();
+function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000,.04);last=now;
+ const forward=(keys.KeyW?1:0)-(keys.KeyS?1:0),side=(keys.KeyD?1:0)-(keys.KeyA?1:0);
+ if(inCar){let accel=forward*26;speed+=accel*dt;speed*=Math.pow(keys.Space?.86:.985,dt*60);speed=THREE.MathUtils.clamp(speed,-18,48);car.rotation.y-=side*dt*(.8+Math.abs(speed)*.025)*Math.sign(speed||1);car.position.x+=Math.sin(car.rotation.y)*speed*dt;car.position.z+=Math.cos(car.rotation.y)*speed*dt;car.position.x=THREE.MathUtils.clamp(car.position.x,-145,145);car.position.z=THREE.MathUtils.clamp(car.position.z,-145,145);document.getElementById('mode').textContent='DRIVING · '+Math.round(Math.abs(speed)*3)+' KM/H';}
+ else {let dir=new THREE.Vector3(side,0,-forward);if(dir.lengthSq()>0){dir.normalize().applyAxisAngle(new THREE.Vector3(0,1,0),yaw);player.position.addScaledVector(dir,(keys.ShiftLeft?18:10)*dt);player.rotation.y=Math.atan2(dir.x,dir.z)}}
+ const focus=inCar?car.position:player.position;
+ const targetYaw=inCar?car.rotation.y:yaw;
+ const distance=inCar?14:9, height=inCar?6.5:5;
+ const desired=new THREE.Vector3(focus.x-Math.sin(targetYaw)*distance,focus.y+height,focus.z-Math.cos(targetYaw)*distance);
+ camera.position.lerp(desired,1-Math.pow(.001,dt));camera.lookAt(focus.x,focus.y+1.5,focus.z);
+ if(mission<4&&focus.distanceTo(targets[mission])<9){mission++;updateMission();if(mission===1)say("Tane: Good to see you, Riley. Car's yours.");else if(mission===2)say("Get moving. Maia is waiting.");else if(mission===3)say("Maia: We need to talk. Things have changed.");else say("Opening chapter complete! The city is yours to explore.");}
+ ring.rotation.z+=dt*.7;marker.position.y=.2+Math.sin(now*.002)*.25;
+ renderer.render(scene,camera);
+}
+requestAnimationFrame(loop);
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script>
+</body></html>
